@@ -1,0 +1,23 @@
+@model Tenant
+@{ViewData["Title"]="Mon hôtel";}
+<section class="panel form-panel">
+    <form asp-action="Index" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="All" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <label>Nom<input asp-for="Name" class="form-control" required>
+            </label>
+            <label>Adresse<input asp-for="Address" class="form-control">
+            </label>
+            <label>Téléphone<input asp-for="Phone" class="form-control">
+            </label>
+            <label>E-mail<input asp-for="Email" class="form-control">
+            </label>
+            <label>
+            <input asp-for="IsPublic"> Afficher dans le catalogue public</label>
+
+        </div>
+        <partial name="_Photo" model="Model"/>
+        <button class="btn btn-primary mt-3">Enregistrer</button>
+    </form>
+</section>

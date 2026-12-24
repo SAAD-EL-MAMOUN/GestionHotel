@@ -1,0 +1,38 @@
+@model User
+@{ViewData["Title"]="Créer un compte utilisateur";}
+<section class="panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <div>
+                <label>Nom d’utilisateur</label>
+                <input name="username" value="@Model.Username" class="form-control" required/>
+            </div>
+            <div>
+                <label>E-mail</label>
+                <input name="email" value="@Model.Email" type="email" class="form-control" required/>
+            </div>
+            <div>
+                <label>Mot de passe temporaire (10 caractères minimum)</label>
+                <input name="password" type="password" minlength="10" class="form-control" required/>
+            </div>
+            <div>
+                <label for="confirmPassword">Confirmer le mot de passe</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" class="form-control" required/>
+            </div>
+            <div>
+                <label>Rôle</label>
+                <select name="role" class="form-select">
+                    <option>Personnel</option>
+                    <option>Admin</option>
+                </select>
+            </div>
+        </div>
+        <p class="muted mt-3">Le nouveau membre du personnel pourra se connecter avec ces identifiants.</p>
+        <div class="form-buttons">
+            <a asp-action="Index" class="btn btn-light">Annuler</a>
+            <button class="btn btn-primary">Créer le compte</button>
+        </div>
+    </form>
+</section>

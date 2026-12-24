@@ -1,0 +1,67 @@
+﻿@model Room
+@using System.Globalization
+@{
+    ViewData["Title"] = "Récapitulatif du séjour";
+    var search = (GestionHotel.Controllers.Search)ViewBag.Search;
+    var hotel = (Tenant)ViewBag.Hotel;
+    var type = Model.RoomType!;
+    var currency = CultureInfo.GetCultureInfo("fr-MA");
+    var total = search.Nights * type.BasePrice;
+    var deposit = Math.Round(total * 0.3m, 2, MidpointRounding.AwayFromZero);
+}
+<section class="booking">
+    <a asp-controller="Hotels" asp-action="Details" asp-route-id="@hotel.Id"
+       asp-route-arrivee="@search.Arrivee.ToString("yyyy-MM-dd")"
+       asp-route-depart="@search.Depart.ToString("yyyy-MM-dd")"
+       asp-route-personnes="@search.Personnes">← Voir les chambres</a>
+    <h1 class="my-3">Votre séjour</h1>
+    <div class="booking-layout">
+        <article class="booking-card">
+            <img class="booking-photo" src="@(type.ImageUrl ?? "/images/h2.jpg")" alt="Photo illustrative de @type.Name" />
+            <h2>@hotel.Name</h2>
+            <p>@hotel.Address</p>
+            <strong>@type.Name</strong>
+            <p>@search.Arrivee.ToString("dd/MM/yyyy") → @search.Depart.ToString("dd/MM/yyyy") · @search.Personnes pers.</p>
+            <p class="booking-notice">Annulation avant le jour d’arrivée avec remboursement intégral de l’acompte.</p>
+        </article>
+        <article class="booking-card" aria-labelledby="payment-title">
+            <h2 id="payment-title">Paiement</h2>
+            <dl class="booking-money">
+                <dt>@search.Nights nuit(s) × @type.BasePrice.ToString("N2", currency) MAD</dt><dd>@total.ToString("N2", currency) MAD</dd>
+                <dt>Acompte de 30 %</dt><dd>@deposit.ToString("N2", currency) MAD</dd>
+                <dt>Solde à l’hôtel</dt><dd>@((total - deposit).ToString("N2", currency)) MAD</dd>
+            </dl>
+            @if (ViewBag.Ready)
+            {
+                <form asp-action="Payer" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="arrivee" value="@search.Arrivee.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="depart" value="@search.Depart.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="personnes" value="@search.Personnes" />
+                    <input type="hidden" name="cents" value="@((long)(total * 100))" />
+                    @if (ViewBag.Simulate)
+                    {
+                        <fieldset>
+                            <legend>Paiement simulé</legend>
+                            <p class="booking-notice">Aucun débit réel. Choisissez une carte de test.</p>
+                            <input type="hidden" name="holder" value="Salma Exemple" />
+                            <input type="hidden" name="expiry" value="12/35" />
+                            <input type="hidden" name="code" value="123" />
+                            <label>Carte de démonstration
+                                <select name="card" required>
+                                    <option value="4242424242424242">Acceptée · •••• 4242</option>
+                                    <option value="4000000000000002">Refusée · •••• 0002</option>
+                                </select>
+                            </label>
+                        </fieldset>
+                    }
+                    <button type="submit">@(ViewBag.Simulate ? "Simuler le paiement de l’acompte" : "Payer l’acompte")</button>
+                </form>
+            }
+            else
+            {
+                <p class="alert alert-warning">Le paiement est indisponible. Aucune réservation n’a été effectuée.</p>
+            }
+        </article>
+    </div>
+</section>

@@ -1,0 +1,48 @@
+@model IReadOnlyList<Employee>
+@{ViewData["Title"]="Personnel";}
+<div class="page-actions">
+    <p>Gérez les membres de l’équipe de votre hôtel.</p>
+    <a class="btn btn-primary" asp-action="Create">＋ Ajouter un employé</a>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>EMPLOYÉ</th>
+                    <th>FONCTION</th>
+                    <th>CONTACT</th>
+                    <th>EMBAUCHE</th>
+                    <th>SALAIRE</th>
+                    <th>STATUT</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>@x.FirstName @x.LastName</strong>
+                        </td>
+                        <td>@x.EmployeeRole?.Name</td>
+                        <td>@x.Email<small>@x.Phone</small>
+                        </td>
+                        <td>@x.HireDate.ToString("dd/MM/yyyy")</td>
+                        <td>@x.Salary.ToString("N2") MAD</td>
+                        <td>
+                            <span class="status">@(x.IsActive?"Actif":"Inactif")</span>
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@x.Id">Modifier</a>
+                        </td>
+                    </tr>
+                }
+                @if(Model.Count==0){
+                    <tr>
+                        <td colspan="7" class="empty">Aucun employé enregistré.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

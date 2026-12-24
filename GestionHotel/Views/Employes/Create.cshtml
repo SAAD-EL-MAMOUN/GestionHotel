@@ -1,0 +1,51 @@
+@model Employee
+@{ViewData["Title"]="Ajouter un employé";}
+<section class="panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <div>
+                <label>Prénom</label>
+                <input asp-for="FirstName" class="form-control"/>
+            </div>
+            <div>
+                <label>Nom</label>
+                <input asp-for="LastName" class="form-control"/>
+            </div>
+            <div>
+                <label>Fonction</label>
+                <select asp-for="EmployeeRoleId" class="form-select">
+                    <option value="">Choisir…</option>
+                    @foreach(var r in (IEnumerable<EmployeeRole>)ViewBag.Roles){
+                        <option value="@r.Id">@r.Name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>E-mail</label>
+                <input asp-for="Email" class="form-control"/>
+            </div>
+            <div>
+                <label>Téléphone</label>
+                <input asp-for="Phone" class="form-control"/>
+            </div>
+            <div>
+                <label>Date d’embauche</label>
+                <input asp-for="HireDate" type="date" class="form-control"/>
+            </div>
+            <div>
+                <label>Salaire (MAD)</label>
+                <input asp-for="Salary" type="number" min="0" step="0.01" class="form-control"/>
+            </div>
+        </div>
+        <div class="form-check mt-3">
+            <input asp-for="IsActive" class="form-check-input"/>
+            <label asp-for="IsActive" class="form-check-label">Employé actif</label>
+        </div>
+        <div class="form-buttons">
+            <a asp-action="Index" class="btn btn-light">Annuler</a>
+            <button class="btn btn-primary">Enregistrer l’employé</button>
+        </div>
+    </form>
+</section>

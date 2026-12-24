@@ -1,0 +1,47 @@
+@model IReadOnlyList<Invoice>
+@{ViewData["Title"]="Facturation";}
+<div class="page-actions">
+    <p>Séjours et paiements enregistrés.</p>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>FACTURE</th>
+                    <th>CLIENT</th>
+                    <th>DATE</th>
+                    <th>TOTAL</th>
+                    <th>PAYÉ</th>
+                    <th>SOLDE</th>
+                    <th>STATUT</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){var paid=x.Payments.Where(p=>p.Status=="Confirmé").Sum(p=>p.Amount);<tr>
+                    <td><strong>#@x.Id</strong>
+                    </td>
+                    <td>@x.Reservation?.Guest?.FirstName @x.Reservation?.Guest?.LastName</td>
+                    <td>@x.InvoiceDate.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                    <td>@x.TotalAmount.ToString("N2") MAD</td>
+                    <td>@paid.ToString("N2") MAD</td>
+                    <td>@(Math.Max(0,x.TotalAmount-paid).ToString("N2")) MAD</td>
+                    <td>
+                        <span class="status">@x.Status</span>
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@x.Id">Ouvrir →</a>
+                    </td>
+                </tr>
+            }
+            @if(Model.Count==0){
+                <tr>
+                    <td colspan="8" class="empty">Les factures apparaîtront après le départ des clients.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</section>

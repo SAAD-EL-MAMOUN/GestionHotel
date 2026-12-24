@@ -1,0 +1,23 @@
+@model HotelService
+@{ViewData["Title"]="Ajouter un service";}
+<section class="panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <label asp-for="Name">Nom</label>
+        <input asp-for="Name" class="form-control"/>
+        <label asp-for="Description">Description</label>
+        <textarea asp-for="Description" class="form-control">
+        </textarea>
+        <label asp-for="Price">Tarif (MAD)</label>
+        <input asp-for="Price" class="form-control" type="number" min="0" step="0.01"/>
+        <div class="form-check mt-3">
+            <input asp-for="IsAvailable" class="form-check-input"/>
+            <label asp-for="IsAvailable" class="form-check-label">Service disponible</label>
+        </div>
+        <div class="form-buttons">
+            <a asp-action="Index" class="btn btn-light">Annuler</a>
+            <button class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+</section>

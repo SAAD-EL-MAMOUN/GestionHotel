@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Horizon</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/voyage.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/password.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="public-header">
+        <nav aria-label="Navigation principale">
+            <a class="logo" asp-controller="Hotels" asp-action="Index"><span aria-hidden="true">H</span> Horizon</a>
+            <div class="public-nav-links">
+                <a asp-controller="Hotels" asp-action="Index">Hébergements</a>
+                @if (User.IsInRole("Client"))
+                {
+                    <a asp-controller="Voyage" asp-action="Index">Mes voyages</a>
+                    <form asp-controller="Compte" asp-action="Deconnexion" method="post">
+                        <button type="submit" class="button-secondary">Déconnexion</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="action" asp-controller="Home" asp-action="Index">Espace hôtel</a>
+                }
+                else
+                {
+                    <a asp-controller="Voyage" asp-action="Inscription">Créer un compte</a>
+                    <a class="action" asp-controller="Voyage" asp-action="Connexion">Se connecter</a>
+                }
+            </div>
+        </nav>
+    </header>
+    <main>
+        @if (TempData["Error"] is string error) { <p class="alert alert-danger page-message" role="alert">@error</p> }
+        @if (TempData["Success"] is string message) { <p class="alert alert-success page-message" role="status">@message</p> }
+        @RenderBody()
+    </main>
+    <footer class="public-footer">
+        <div><strong>Horizon</strong><small>Hôtels, photos et tarifs illustratifs.</small></div>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-controller="Compte" asp-action="Connexion">Accès personnel</a>
+        }
+    </footer>
+    <script src="~/js/password.js" asp-append-version="true"></script>
+</body>
+</html>

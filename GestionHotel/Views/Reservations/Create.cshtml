@@ -1,0 +1,47 @@
+@model ReservationInput
+@{ViewData["Title"]="Nouvelle réservation";}
+<section class="panel form-panel">
+    <p class="muted">Choisissez le client, les dates et une ou plusieurs chambres disponibles.</p>
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <div class="wide">
+                <label asp-for="GuestId">Client</label>
+                <select asp-for="GuestId" class="form-select">
+                    <option value="">Choisir un client…</option>
+                    @foreach(var g in (IEnumerable<Guest>)ViewBag.Guests){
+                        <option value="@g.Id">@g.FirstName @g.LastName · @g.Phone</option>
+                    }
+                </select>
+                <span asp-validation-for="GuestId" class="text-danger">
+                </span>
+            </div>
+            <div>
+                <label asp-for="CheckInDate">Arrivée</label>
+                <input asp-for="CheckInDate" class="form-control" type="date"/>
+            </div>
+            <div>
+                <label asp-for="CheckOutDate">Départ</label>
+                <input asp-for="CheckOutDate" class="form-control" type="date"/>
+            </div>
+        </div>
+        <h3 class="form-section-title">Chambres disponibles</h3>
+        <div class="select-rooms">
+            @foreach(var r in (IEnumerable<Room>)ViewBag.Rooms){
+                <label class="room-option">
+                    <input type="checkbox" name="RoomIds" value="@r.Id" checked="@(Model.RoomIds.Contains(r.Id))"/>
+                    <span><strong>Chambre @r.RoomNumber</strong>
+                    <small>@r.RoomType?.Name · capacité @r.RoomType?.Capacity</small>
+                    </span><b>@r.RoomType?.BasePrice.ToString("N2") MAD/nuit</b>
+                </label>
+            }
+            @if(((IEnumerable<Room>)ViewBag.Rooms).Count()==0){<p class="muted">Aucune chambre disponible. Modifiez les dates ou enregistrez des chambres.</p>
+        }
+    </div>
+    <div class="form-buttons">
+        <a asp-action="Index" class="btn btn-light">Annuler</a>
+        <button class="btn btn-primary">Confirmer la réservation</button>
+    </div>
+</form>
+</section>

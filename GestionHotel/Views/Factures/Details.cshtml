@@ -1,0 +1,117 @@
+@model Invoice
+@{ViewData["Title"]=$"Facture #{Model.Id}";var paid=Model.Payments.Where(p=>p.Status=="Confirmé").Sum(p=>p.Amount);var balance=Math.Max(0,Model.TotalAmount-paid);var stay=Model.Reservation!;var nights=(stay.CheckOutDate-stay.CheckInDate).Days;var services=(IEnumerable<ServiceOrder>)ViewBag.Services;}
+<div class="page-actions"><p>Émise le @Model.InvoiceDate.ToLocalTime().ToString("dd MMMM yyyy") pour @stay.Guest?.FirstName @stay.Guest?.LastName</p>
+    <span class="status">@Model.Status</span>
+</div>
+<section class="panel">
+    <div class="invoice-title">
+        <div>
+            <div class="eyebrow">HORIZON · FACTURE</div>
+            <h2>Facture #@Model.Id</h2>
+            <p>Séjour du @stay.CheckInDate.ToString("dd/MM/yyyy") au @stay.CheckOutDate.ToString("dd/MM/yyyy")</p>
+        </div>
+        <div class="invoice-total">
+            <span>SOLDE RESTANT</span><strong>@balance.ToString("N2") MAD</strong>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>DÉSIGNATION</th>
+                    <th>QUANTITÉ</th>
+                    <th>PRIX UNITAIRE</th>
+                    <th>TOTAL</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var rr in stay.Rooms){
+                    <tr>
+                        <td>Chambre @rr.Room?.RoomNumber — @rr.Room?.RoomType?.Name (@nights nuit(s))</td>
+                        <td>@nights nuit(s)</td>
+                        <td>@rr.PricePerNight.ToString("N2") MAD</td>
+                        <td>@((rr.PricePerNight*nights).ToString("N2")) MAD</td>
+                    </tr>
+                }
+                @foreach(var so in services){
+                    <tr>
+                        <td>@so.Service?.Name</td>
+                        <td>@so.Quantity</td>
+                        <td>@((so.TotalPrice/so.Quantity).ToString("N2")) MAD</td>
+                        <td>@so.TotalPrice.ToString("N2") MAD</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="invoice-summary">
+        <div>
+            <span>Total</span><strong>@Model.TotalAmount.ToString("N2") MAD</strong>
+        </div>
+        <div>
+            <span>Déjà payé</span><strong>@paid.ToString("N2") MAD</strong>
+        </div>
+        <div>
+            <span>Solde restant</span><strong class="balance">@balance.ToString("N2") MAD</strong>
+        </div>
+    </div>
+</section>
+<section class="panel mt-4">
+    <div class="panel-head">
+        <div>
+            <h3>Paiements</h3>
+            <p>Les acomptes et règlements de cette facture</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>DATE</th>
+                    <th>MOYEN</th>
+                    <th>MONTANT</th>
+                    <th>STATUT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var p in Model.Payments.OrderByDescending(x=>x.PaymentDate)){
+                    <tr>
+                        <td>@p.PaymentDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@p.Method</td>
+                        <td>@p.Amount.ToString("N2") MAD</td>
+                        <td>@p.Status</td>
+                    </tr>
+                }
+                @if(Model.Payments.Count==0){
+                    <tr>
+                        <td colspan="4" class="empty">Aucun paiement enregistré.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if(balance>0 && Model.Status is not (StayStatus.Pending or StayStatus.Cancelled)
+        && (stay.CustomerId==null || stay.Status==StayStatus.Finished)){
+        <form asp-action="Paiement" method="post" class="payment-form">
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <div>
+                <label>Montant (MAD)</label>
+                <input name="amount" type="number" min="0.01" max="@balance.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.01" class="form-control" required value="@balance.ToString(System.Globalization.CultureInfo.InvariantCulture)"/>
+            </div>
+            <div>
+                <label>Moyen de paiement</label>
+                <select name="method" class="form-select">
+                    <option>Espèces</option>
+                    <option>Carte</option>
+                    <option>Virement</option>
+                    <option>Chèque</option>
+                </select>
+            </div>
+            <button class="btn btn-primary">Enregistrer le paiement</button>
+        </form>
+    }
+</section>
+<div class="action-bar">
+    <a asp-action="Index" class="btn btn-light">← Toutes les factures</a>
+    <button onclick="window.print()" class="btn btn-outline-secondary">Imprimer</button>
+</div>

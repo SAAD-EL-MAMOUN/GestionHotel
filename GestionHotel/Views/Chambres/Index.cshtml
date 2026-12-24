@@ -1,0 +1,60 @@
+@model IReadOnlyList<Room>
+@{ViewData["Title"]="Chambres";}
+<div class="page-actions">
+    <p>Gérez les chambres et leurs catégories.</p>
+    <div>
+        <a class="btn btn-light" asp-action="Types">Types de chambre</a>
+        @if(User.IsInRole("Admin")){
+            <a class="btn btn-primary" asp-action="Create">＋ Ajouter une chambre</a>
+        }
+    </div>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>CHAMBRE</th>
+                    <th>TYPE</th>
+                    <th>ÉTAGE</th>
+                    <th>CAPACITÉ</th>
+                    <th>TARIF / NUIT</th>
+                    <th>STATUT</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>N° @x.RoomNumber</strong>
+                        </td>
+                        <td>@x.RoomType?.Name</td>
+                        <td>@x.Floor</td>
+                        <td>@x.RoomType?.Capacity personnes</td>
+                        <td>@x.RoomType?.BasePrice.ToString("N2") MAD</td>
+                        <td>
+                            <span class="status">@x.Status</span>
+                        </td>
+                        <td>
+                            @if(User.IsInRole("Admin")){
+                                <a asp-action="Edit" asp-route-id="@x.Id">Modifier</a>
+                            }
+                            else if(x.Status!="Occupée"){
+                                <form asp-action="Disponibilite" method="post">
+                                    <input type="hidden" name="id" value="@x.Id">
+                                    <button class="btn btn-light" name="status" value="@(x.Status=="Disponible"?"Hors service":"Disponible")">@(x.Status=="Disponible"?"Mettre hors service":"Rendre disponible")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if(Model.Count==0){
+                    <tr>
+                        <td colspan="7" class="empty">Ajoutez vos premières chambres.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

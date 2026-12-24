@@ -1,0 +1,164 @@
+﻿@model GestionHotel.Controllers.Search
+@using System.Globalization
+@{
+    Layout = "_Public";
+    var hotels = (List<Tenant>)ViewBag.Hotels;
+    var rooms = ((List<Room>)ViewBag.Rooms).ToLookup(room => room.TenantId);
+    var services = (List<HotelService>)ViewBag.Services;
+    var detail = (bool)ViewBag.Detail;
+    var hotel = detail ? hotels.Single() : null;
+    var currency = CultureInfo.GetCultureInfo("fr-MA");
+    var start = Model.Arrivee.ToString("yyyy-MM-dd");
+    var end = Model.Depart.ToString("yyyy-MM-dd");
+    var matches = hotels.Where(item => rooms[item.Id].Any()
+        && (string.IsNullOrEmpty(Model.Service)
+            || services.Any(s => s.TenantId == item.Id && s.Name == Model.Service))).ToList();
+    ViewData["Title"] = hotel?.Name ?? "Hôtels à Casablanca";
+}
+<section class="hero @(detail ? "hero-detail" : "")">
+    <img class="hero-image" src="@(hotel?.ImageUrl ?? "/images/h0.jpg")" alt="" fetchpriority="high" />
+    <div class="hero-content">
+        @if (detail)
+        {
+            <a class="hero-back" asp-action="Index" asp-route-arrivee="@start" asp-route-depart="@end"
+               asp-route-personnes="@Model.Personnes" asp-route-prix="@Model.Prix" asp-route-service="@Model.Service">← Tous les hôtels</a>
+        }
+        <h1>@(hotel?.Name ?? "Votre séjour à Casablanca")</h1>
+        <p>@(hotel?.Address ?? "Trouvez une chambre pour vos dates et consultez le prix de votre séjour avant de réserver.")</p>
+    </div>
+</section>
+
+<form method="get" class="search" aria-label="Rechercher un hébergement">
+    @if (!detail)
+    {
+        <label>Destination<input asp-for="Destination" placeholder="Casablanca ou nom d’hôtel" /></label>
+    }
+    <label>Arrivée<input asp-for="Arrivee" type="date" value="@start" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+    <label>Départ<input asp-for="Depart" type="date" value="@end" required /></label>
+    <label>Voyageurs<input asp-for="Personnes" min="1" required /></label>
+    <label>Budget par nuit<input asp-for="Prix" min="0" placeholder="Sans limite" /></label>
+    <label>Service
+        <select asp-for="Service">
+            <option value="">Tous les services</option>
+            @foreach (var service in services.Select(s => s.Name).Distinct().OrderBy(name => name))
+            {
+                <option>@service</option>
+            }
+        </select>
+    </label>
+    <button type="submit">Rechercher</button>
+</form>
+<div asp-validation-summary="All" class="search-errors text-danger"></div>
+
+@if (hotel is not null)
+{
+    var photos = hotel.Photos().ToList();
+    var extras = services.Where(s => s.TenantId == hotel.Id).ToList();
+    @if (photos.Count > 0 || extras.Count > 0)
+    {
+        <section class="hotel-overview" aria-label="Présentation de l’hôtel">
+            <div class="hotel-photos" data-gallery>
+                @foreach (var url in photos)
+                {
+                    <button type="button"><img src="@url" alt="Photo illustrative de @hotel.Name" loading="lazy" /></button>
+                }
+            </div>
+            @if (extras.Count > 0)
+            {
+                <ul class="service-list" aria-label="Services proposés">
+                    @foreach (var service in extras)
+                    {
+                        <li>@service.Name <strong>@service.Price.ToString("N0", currency) MAD</strong></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+}
+
+<section aria-labelledby="offers-heading" class="catalogue">
+    <div class="catalogue-heading">
+        <h2 id="offers-heading">@(detail ? "Chambres disponibles" : "Hôtels disponibles")</h2>
+        @if (ViewData.ModelState.IsValid)
+        {
+            <span>@Model.Nights @(Model.Nights == 1 ? "nuit" : "nuits") · @Model.Personnes @(Model.Personnes == 1 ? "voyageur" : "voyageurs")</span>
+        }
+    </div>
+
+    @if (matches.Count == 0)
+    {
+        <div class="panel empty-search">
+            <h3>Aucune chambre disponible</h3>
+            <p>Essayez d’autres dates ou élargissez vos critères de recherche.</p>
+            <a class="button-secondary" asp-action="Index">Réinitialiser la recherche</a>
+        </div>
+    }
+    else
+    {
+        <div class="offer-grid @(detail ? "offer-grid-detail" : "")">
+            @foreach (var item in matches)
+            {
+                var extras = services.Where(s => s.TenantId == item.Id);
+                var types = rooms[item.Id].GroupBy(room => room.RoomTypeId).Select(group => group.First());
+                foreach (var room in detail ? types : types.Take(1))
+                {
+                    var type = room.RoomType!;
+                    var title = detail ? type.Name : item.Name;
+                    var total = type.BasePrice * Model.Nights;
+                    <article class="offer">
+                        <div class="room-photos" data-gallery>
+                            @foreach (var url in (detail ? type.Photos() : item.Photos()).DefaultIfEmpty(detail ? "/images/h2.jpg" : "/images/h0.jpg"))
+                            {
+                                <button type="button"><img src="@url" alt="Photo illustrative de @title" loading="lazy" /></button>
+                            }
+                        </div>
+                        <div class="offer-copy">
+                            <h3>@title</h3>
+                            <p class="offer-location">@(detail ? $"{type.Capacity} voyageurs max." : item.Address)</p>
+                            @if (detail)
+                            {
+                                <p>@type.Description</p>
+                                @if (!string.IsNullOrWhiteSpace(type.Amenities))
+                                {
+                                    <p class="amenities">@type.Amenities</p>
+                                }
+                            }
+                            else
+                            {
+                                <p>@string.Join(" · ", extras.Select(service => service.Name))</p>
+                            }
+                        </div>
+                        <div class="price">
+                            <div>
+                                @if (!detail) { <small>À partir de</small> }
+                                <strong>@type.BasePrice.ToString("#,0.##", currency) <span>MAD / nuit</span></strong>
+                                <small>Total du séjour · @total.ToString("N2", currency) MAD</small>
+                                @if (detail)
+                                {
+                                    <small>Acompte · @Math.Round(total * 0.3m, 2, MidpointRounding.AwayFromZero).ToString("N2", currency) MAD</small>
+                                }
+                            </div>
+                            @if (!detail || User.Identity?.IsAuthenticated != true || User.IsInRole("Client"))
+                            {
+                                <a class="action" asp-controller="@(detail ? "Voyage" : "Hotels")" asp-action="@(detail ? "Reserver" : "Details")"
+                                   asp-route-id="@(detail ? room.Id : item.Id)" asp-route-arrivee="@start" asp-route-depart="@end"
+                                   asp-route-personnes="@Model.Personnes" asp-route-prix="@Model.Prix" asp-route-service="@Model.Service">@(detail ? "Réserver" : "Voir les chambres") <span aria-hidden="true">→</span></a>
+                            }
+                        </div>
+                    </article>
+                }
+            }
+        </div>
+    }
+</section>
+
+<dialog id="viewer" aria-label="Galerie photos">
+    <img alt="" />
+    <form method="dialog">
+        <button type="button" data-prev>Précédente</button>
+        <output></output>
+        <button type="button" data-next>Suivante</button>
+        <button>Fermer</button>
+    </form>
+</dialog>
+<script src="~/js/gallery.js" asp-append-version="true"></script>

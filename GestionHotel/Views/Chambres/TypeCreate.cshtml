@@ -1,0 +1,23 @@
+@model RoomType
+@{ViewData["Title"]=Model.Id==0?"Nouveau type":"Modifier le type";}
+<section class="panel form-panel">
+    <form asp-action="TypeCreate" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id">
+        <div asp-validation-summary="All" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <label>Nom<input asp-for="Name" class="form-control" required>
+            </label>
+            <label>Description<textarea asp-for="Description" class="form-control">
+                </textarea>
+            </label>
+            <label>Capacité<input asp-for="Capacity" min="1" class="form-control" required>
+            </label>
+            <label>Tarif par nuit (MAD)<input asp-for="BasePrice" type="number" min="0" step="0.01" class="form-control" required>
+            </label>
+<label>Équipements<input asp-for="Amenities" class="form-control" placeholder="Wi-Fi, climatisation, bureau"></label>
+        </div>
+        <partial name="_Photo" model="Model"/>
+        <button class="btn btn-primary mt-3">Enregistrer</button>
+    </form>
+</section>

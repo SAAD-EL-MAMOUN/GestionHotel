@@ -1,0 +1,43 @@
+@model IReadOnlyList<HotelService>
+@{ViewData["Title"]="Services de l’hôtel";}
+<div class="page-actions">
+    <p>Catalogue des services facturés pendant un séjour.</p>
+    <a class="btn btn-primary" asp-action="Create">＋ Ajouter un service</a>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>SERVICE</th>
+                    <th>DESCRIPTION</th>
+                    <th>TARIF</th>
+                    <th>DISPONIBILITÉ</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>@x.Name</strong>
+                        </td>
+                        <td>@x.Description</td>
+                        <td>@x.Price.ToString("N2") MAD</td>
+                        <td>
+                            <span class="status">@(x.IsAvailable?"Disponible":"Indisponible")</span>
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@x.Id">Modifier</a>
+                        </td>
+                    </tr>
+                }
+                @if(Model.Count==0){
+                    <tr>
+                        <td colspan="5" class="empty">Aucun service configuré.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

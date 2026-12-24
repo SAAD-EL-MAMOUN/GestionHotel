@@ -1,0 +1,35 @@
+@model Guest
+@{ViewData["Title"]="Modifier le client";}
+<section class="panel form-panel">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="Id"/>
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <div>
+                <label asp-for="FirstName">Prénom</label>
+                <input asp-for="FirstName" class="form-control"/>
+            </div>
+            <div>
+                <label asp-for="LastName">Nom</label>
+                <input asp-for="LastName" class="form-control"/>
+            </div>
+            <div>
+                <label asp-for="Email">E-mail</label>
+                <input asp-for="Email" class="form-control"/>
+            </div>
+            <div>
+                <label asp-for="Phone">Téléphone</label>
+                <input asp-for="Phone" class="form-control"/>
+            </div>
+            <div class="wide">
+                <label asp-for="IdentityNumber">N° de pièce d’identité</label>
+                <input asp-for="IdentityNumber" class="form-control"/>
+            </div>
+        </div>
+        <div class="form-buttons">
+            <a asp-action="Index" class="btn btn-light">Annuler</a>
+            <button class="btn btn-primary">Enregistrer</button>
+        </div>
+    </form>
+</section>

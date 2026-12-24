@@ -1,0 +1,50 @@
+@model List<Invoice>
+@{ViewData["Title"]="Mes voyages";var c=(Customer)ViewBag.Customer;}
+<div class="trips-intro">
+    <div><h1>Mes voyages</h1><p>Retrouvez vos séjours, vos paiements et vos références.</p></div>
+    <a class="action" asp-controller="Hotels" asp-action="Index">Rechercher un hôtel</a>
+</div>
+<details class="panel profile-panel"><summary>Mon profil · @c.Email</summary>
+<form asp-action="Profil" method="post">
+    <label>Prénom<input name="FirstName" value="@c.FirstName" required>
+    </label>
+    <label>Nom<input name="LastName" value="@c.LastName" required>
+    </label>
+    <label>Téléphone<input name="Phone" value="@c.Phone">
+    </label>
+    <button>Enregistrer</button>
+</form></details>
+@if(!Model.Any()){
+    <p class="panel">Vos séjours apparaîtront ici après la réservation.</p>
+}
+@{
+    var groups=Model.GroupBy(b=>b.Reservation!.DisplayStatus switch {
+        StayStatus.Finished => 1,
+        StayStatus.Cancelled or StayStatus.NoShow => 2,
+        _ => 0
+    }).OrderBy(g=>g.Key);
+    string[] titles=["À venir et en cours","Séjours terminés","Annulations et absences"];
+}
+@foreach(var group in groups)
+{
+    <section class="trip-group">
+    <h2>@titles[group.Key]</h2>
+    @foreach(var bill in group.OrderBy(b=>group.Key==0?b.Reservation!.CheckInDate.Ticks:-b.Reservation!.CheckInDate.Ticks))
+    {
+        var stay=bill.Reservation!;
+        <article class="panel trip">
+            <div>
+                <small>@stay.Reference</small>
+                <h3>@ViewBag.Hotels[stay.TenantId]</h3>
+                <p>@stay.CheckInDate.ToString("dd/MM/yyyy") → @stay.CheckOutDate.ToString("dd/MM/yyyy") · @stay.PartySize pers.</p>
+                <partial name="_StayStatus" model="stay"/>
+                @if(stay.RefundStatus!=null){<span>Remboursement · @stay.RefundStatus</span>}
+            </div>
+            <div>
+                <strong>@stay.TotalAmount.ToString("N2") MAD</strong>
+                <a class="action" asp-action="Details" asp-route-id="@stay.Id">Voir le séjour</a>
+            </div>
+        </article>
+    }
+    </section>
+}

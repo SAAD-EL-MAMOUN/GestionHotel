@@ -1,0 +1,38 @@
+@model Room
+@{ViewData["Title"]="Ajouter une chambre";}
+<section class="panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <div class="form-grid">
+            <div>
+                <label asp-for="RoomNumber">Numéro</label>
+                <input asp-for="RoomNumber" class="form-control"/>
+            </div>
+            <div>
+                <label asp-for="RoomTypeId">Type de chambre</label>
+                <select asp-for="RoomTypeId" class="form-select">
+                    <option value="">Choisir…</option>
+                    @foreach(var t in (IEnumerable<RoomType>)ViewBag.Types){
+                        <option value="@t.Id">@t.Name · @t.BasePrice MAD / nuit</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label asp-for="Floor">Étage</label>
+                <input asp-for="Floor" class="form-control" type="number"/>
+            </div>
+            <div>
+                <label asp-for="Status">Statut</label>
+                <select asp-for="Status" class="form-select">
+                    <option>Disponible</option>
+                    <option>Hors service</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-buttons">
+            <a asp-action="Index" class="btn btn-light">Annuler</a>
+            <button class="btn btn-primary">Ajouter la chambre</button>
+        </div>
+    </form>
+</section>

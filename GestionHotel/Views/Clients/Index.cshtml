@@ -1,0 +1,46 @@
+@model IReadOnlyList<Guest>
+@{ViewData["Title"]="Clients";}
+<div class="page-actions">
+    <p>Retrouvez les coordonnées des clients et leurs séjours.</p>
+    <a class="btn btn-primary" asp-action="Create">＋ Ajouter un client</a>
+</div>
+<form class="d-flex gap-2 mb-3" method="get">
+    <input type="search" name="q" class="form-control" value="@ViewBag.Query" aria-label="Rechercher un client" placeholder="Nom, e-mail, téléphone ou CIN">
+    <button class="btn btn-primary">Rechercher</button>
+    <a class="btn btn-light" asp-action="Index">Réinitialiser</a>
+</form>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>NOM</th>
+                    <th>E-MAIL</th>
+                    <th>TÉLÉPHONE</th>
+                    <th>PIÈCE D’IDENTITÉ</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>@x.FirstName @x.LastName</strong>
+                        </td>
+                        <td>@x.Email</td>
+                        <td>@x.Phone</td>
+                        <td>@x.IdentityNumber</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@x.Id">Modifier</a>
+                        </td>
+                    </tr>
+                }
+                @if(Model.Count==0){
+                    <tr>
+                        <td colspan="5" class="empty">Aucun client trouvé. Vérifiez la recherche ou ajoutez une fiche.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

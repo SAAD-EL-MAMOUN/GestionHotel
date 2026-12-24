@@ -1,0 +1,40 @@
+@model IReadOnlyList<User>
+@{ViewData["Title"]="Comptes utilisateurs";}
+<div class="page-actions">
+    <p>Comptes qui peuvent accéder à l’espace de cet hôtel.</p>
+    <a class="btn btn-primary" asp-action="Create">＋ Créer un compte</a>
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>IDENTIFIANT</th>
+                    <th>E-MAIL</th>
+                    <th>RÔLE</th>
+                    <th>STATUT</th>
+                    <th>ACTION</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>@x.Username</strong>
+                        </td>
+                        <td>@x.Email</td>
+                        <td>@x.Role?.Name</td>
+                        <td>
+                            <span class="status">@(x.IsActive?"Actif":"Désactivé")</span>
+                        </td>
+                        <td>
+                            <form asp-action="Toggle" method="post">
+                                <input type="hidden" name="id" value="@x.Id"/>
+                                <button class="btn btn-sm btn-outline-secondary">@(x.IsActive?"Désactiver":"Réactiver")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

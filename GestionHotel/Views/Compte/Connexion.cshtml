@@ -1,0 +1,21 @@
+@model LoginInput
+@{ ViewData["Title"]="Connexion"; }
+<div class="auth-card">
+    <a class="brand justify-content-center mb-4" asp-controller="Hotels" asp-action="Index">
+        <span class="brand-mark">H</span>
+        <span>horizon<small>GESTION HÔTELIÈRE</small>
+    </span></a>
+    <h2>Connexion à l’espace hôtel</h2>
+    <form asp-action="Connexion" method="post">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/>
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <label asp-for="Username">Nom d’utilisateur</label>
+        <input asp-for="Username" class="form-control"/>
+        <label asp-for="Password">Mot de passe</label>
+        <input asp-for="Password" class="form-control"/>
+        <button class="btn btn-primary w-100 mt-4">Se connecter</button>
+    </form>
+    <div class="auth-switch">Première visite ? <a asp-action="Inscription">Créer un espace hôtel</a>
+    </div>
+</div>

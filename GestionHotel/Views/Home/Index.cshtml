@@ -1,0 +1,101 @@
+@model Dashboard
+@{ ViewData["Title"]="Vue d’ensemble"; }
+<div class="welcome-row dashboard-hero">
+    <div>
+        <h2>@Model.HotelName</h2>
+    </div>
+    <a class="btn btn-light" asp-controller="Reservations" asp-action="Create">＋ Nouvelle réservation</a>
+</div>
+<div class="stat-grid">
+    <div class="stat-card">
+        <span>Chambres disponibles</span><strong>@Model.Available / @Model.Rooms</strong>
+        <small>@Model.Occupied occupées</small>
+    </div>
+    <div class="stat-card">
+        <span>Réservations actives</span><strong>@Model.Active</strong>
+    </div>
+    <a class="stat-card stat-link" asp-controller="Reservations" asp-action="Index" asp-route-statut="@StayStatus.Arrival">
+        <span>Arrivées aujourd’hui</span><strong>@Model.Arrivals</strong><small>Voir les arrivées →</small>
+    </a>
+    <a class="stat-card stat-link" asp-controller="Reservations" asp-action="Index" asp-route-statut="@StayStatus.Departure">
+        <span>Départs aujourd’hui</span><strong>@Model.Departures</strong><small>Voir les départs →</small>
+    </a>
+    <div class="stat-card">
+        <span>Occupation</span><strong>@Model.Occupancy.Last().Value %</strong>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-12 @(Model.Revenue.Count > 0 ? "col-xl-6" : "")">
+        <section class="panel dashboard-chart">
+            <div class="panel-head"><h3>Occupation sur 30 jours</h3></div>
+            <p class="chart-caption">@Model.Occupied chambre(s) occupée(s) actuellement</p>
+            <div class="chart-frame">
+                <canvas data-series='@Json.Serialize(Model.Occupancy)' data-unit="%" aria-label="Occupation quotidienne" role="img"></canvas>
+            </div>
+        </section>
+    </div>
+    @if(Model.Revenue.Count>0){
+        <div class="col-12 col-xl-6">
+            <section class="panel dashboard-chart">
+                <div class="panel-head"><h3>Encaissements sur 12 mois</h3></div>
+                <p class="chart-caption">Ce mois <strong>@Model.Revenue.Last().Value.ToString("N2") MAD</strong> · À encaisser <strong>@Model.Outstanding.ToString("N2") MAD</strong></p>
+                <div class="chart-frame">
+                    <canvas data-series='@Json.Serialize(Model.Revenue)' data-unit="MAD" aria-label="Encaissements mensuels" role="img"></canvas>
+                </div>
+            </section>
+        </div>
+    }
+</div>
+@section Scripts {
+    <script src="~/js/chart.umd.min.js">
+    </script>
+    <script src="~/js/dashboard.js" asp-append-version="true">
+    </script>
+}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h3>Prochains séjours</h3>
+            <p>Les réservations planifiées</p>
+        </div>
+        <a asp-controller="Reservations" asp-action="Index">Tout afficher →</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>CLIENT</th>
+                    <th>ARRIVÉE</th>
+                    <th>DÉPART</th>
+                    <th>CHAMBRES</th>
+                    <th>STATUT</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var r in Model.Upcoming){
+                    <tr>
+                        <td><strong>@r.Reference · @r.Guest?.FirstName @r.Guest?.LastName</strong>
+                            <small>@r.Guest?.Email</small>
+                        </td>
+                        <td>@r.CheckInDate.ToString("dd MMM yyyy")</td>
+                        <td>@r.CheckOutDate.ToString("dd MMM yyyy")</td>
+                        <td>@string.Join(", ",r.Rooms.Select(x=>x.Room?.RoomNumber))</td>
+                        <td>
+                            <partial name="_StayStatus" model="r"/>
+                        </td>
+                        <td>
+                            <a class="row-link" asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id">Ouvrir →</a>
+                        </td>
+                    </tr>
+                }
+                @if(Model.Upcoming.Count==0){
+                    <tr>
+                        <td colspan="6" class="empty">Aucun séjour prévu. Créez une réservation pour commencer.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

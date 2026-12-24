@@ -1,0 +1,302 @@
+GESTIONHOTEL — GUIDE DE LECTURE DU PROJET
+========================================
+
+Ce guide décrit l'état actuel du projet. Les numéros de ligne sont des points
+de départ et peuvent changer après modification. Le projet voisin GestionScolarite
+est une autre application ; ce guide concerne uniquement GestionHotel.
+
+1. ARBORESCENCE
+---------------
+GestionHotel/
+|-- GestionHotel.csproj           Projet .NET, version et packages NuGet
+|-- Program.cs                    Démarrage, services, authentification, routes
+|-- appsettings.json              Connexion SQL Server et configuration
+|-- appsettings.Development.json  Paramètres propres au développement
+|-- Properties/launchSettings.json Profils de lancement HTTP/HTTPS
+|-- README.md                     Instructions de lancement
+|-- sample-data.sql               Données d'exemple pour un utilisateur existant
+|-- public-demo-hotels.sql         Catalogue de trois hôtels pour la soutenance
+|-- Demo.cs                        Chargement transactionnel des comptes et séjours de soutenance
+|-- GestionHotel.puml             Schéma de la base
+|-- BookingPayments.cs            Réservations, acomptes et remboursements
+|-- Services/
+|   |-- JwtService.cs             Création du jeton
+|   \-- HotelPictures.cs          Vérification et stockage des photos
+|-- Data/
+|   `-- HotelContext.cs           Contexte Entity Framework, relations et filtres
+|-- Models/
+|   |-- Entities.cs               Entités SQL et modèles de formulaires
+|   `-- ErrorViewModel.cs         Données de la page d'erreur
+|-- Controllers/
+|   |-- CompteController.cs       Inscription et connexion du personnel
+|   |-- ClientsController.cs      Fiches clients
+|   |-- ChambresController.cs     Chambres et catégories
+|   |-- ServicesController.cs     Tarifs des services
+|   |-- EmployesController.cs     Personnel
+|   |-- ComptesController.cs      Comptes de gestion
+|   |-- HotelController.cs        Publication et photo de couverture
+|   |-- VoyageController.cs       Espace client et paiement
+|   |-- ReservationsController.cs Disponibilité et cycle d'une réservation
+|   |-- FacturesController.cs     Factures, paiements et services de séjour
+|   |-- HotelsController.cs       Recherche publique et disponibilités
+|   `-- HomeController.cs         Tableau de bord de l'hôtel connecté
+|-- Views/
+|   |-- _ViewImports.cshtml       Imports Razor et tag helpers
+|   |-- _ViewStart.cshtml         Choix du layout commun
+|   |-- Shared/                   Layout, page d'erreur et scripts de validation
+|   |-- Compte/                   Connexion, inscription, accès refusé
+|   |-- Comptes/                  Comptes de personnel
+|   |-- Hotels/                   Liste et détail publics des hôtels
+|   |-- Home/                     Tableau de bord
+|   |-- Chambres/, Clients/       Formulaires et listes des chambres et clients
+|   |-- Employes/, Services/      Formulaires et listes de gestion
+|   |-- Reservations/            Disponibilité, création, liste, détail
+|   `-- Factures/                 Liste et détail des factures
+|-- Migrations/                   Historique du schéma EF Core
+`-- wwwroot/                      CSS, JavaScript, favicon et bibliothèques web
+
+bin/, obj/ et artifacts/ contiennent des résultats de compilation, pas le code
+source principal. Certains fichiers .user sont propres à l'environnement IDE.
+
+2. COMMENT UNE REQUÊTE CIRCULE
+------------------------------
+Exemple : GET /Clients/Index
+  Navigateur -> middleware dans Program.cs -> authentification JWT -> route MVC
+  -> ClientsController.Index -> HotelContext.Guests -> requête SQL Server
+  -> liste d'objets Guest -> Views/Clients/Index.cshtml -> HTML au navigateur.
+
+La route par défaut (Program.cs) suit /{controller}/{action}/{id?}, avec
+Hotels/Index par défaut. Le suffixe Controller n'apparaît pas dans l'URL.
+Une vue .cshtml mélange HTML et syntaxe Razor (@model, @foreach, @valeur).
+Le layout Views/Shared/_Layout.cshtml fournit la structure commune.
+
+Un POST fonctionne dans l'autre sens : un formulaire envoie des champs ; le
+model binding les transforme en objet C# ; le contrôleur vérifie ModelState ;
+EF suit les changements ; SaveChangesAsync envoie les modifications à SQL
+Server. RedirectToAction après succès provoque une nouvelle requête GET.
+AutoValidateAntiforgeryToken protège les POST contre les requêtes intersites.
+
+3. IDENTITÉS ET DONNÉES
+
+Program.cs configure les services et valide le JWT. JwtService.Write signe le
+jeton et le place dans un cookie sécurisé. Le serveur vérifie le compte à chaque
+requête authentifiée. Un User appartient à un hôtel et possède le rôle Admin
+ou Personnel. Un Customer possède le rôle Client et peut visiter plusieurs
+hôtels. Guest est la fiche locale créée pour le séjour.
+
+HotelContext.HasQueryFilter ajoute une condition sur TenantId aux requêtes de
+gestion. AssignTenant affecte ce même identifiant aux nouvelles lignes.
+IgnoreQueryFilters est utilisé pour la recherche publique, les comptes globaux
+et les opérations en ligne. Vérifier dans ces requêtes le critère de visibilité,
+le propriétaire ou la référence Stripe. Une clé étrangère seule ne garantit
+pas que deux lignes appartiennent au même hôtel.
+
+4. PARCOURS À DÉBOGUER
+
+Ouvrir /Hotels puis choisir une chambre. Search.Available exclut les séjours
+qui chevauchent la période. Le bouton Réserver mène à Voyage.Reserver. Si le
+visiteur est anonyme, le retour après connexion conserve les dates et la chambre.
+Payer vérifie les données fictives en mode simulation. BookingPayments.Start
+verrouille la chambre, vérifie son prix et sa disponibilité, puis crée le séjour,
+la facture et, en simulation, son paiement dans une transaction SQL.
+
+Pour deux nuits à 650 MAD, la facture vaut 1 300 MAD. Un acompte de 390 MAD
+laisse 910 MAD à payer. La carte refusée ne crée aucune ligne. Une annulation
+avant le jour d’arrivée libère la chambre et marque le paiement simulé remboursé.
+En mode Stripe, Sync valide le montant auprès du prestataire et Reconcile vérifie
+les expirations et les remboursements. Les cartes restent hors de la base.
+
+Dans /Reservations, les deux bornes incluent les séjours dont le début est
+au plus tôt à la date d’arrivée et la fin au plus tard à la date de départ.
+Les filtres LINQ sont appliqués avant ToListAsync. CheckIn marque les chambres
+occupées. CheckOut reprend les tarifs enregistrés et ajoute les prestations.
+
+Le tableau de bord compte chaque chambre une seule fois par nuit à partir des
+arrivées et départs réels, avec le parc actuel comme dénominateur. Les paiements
+confirmés sont regroupés par mois, y compris les simulations. Un remboursement
+retire le montant du mois de paiement. LoadFinance est réservé à Admin.
+Les séries sont transmises à wwwroot/js/dashboard.js et affichées avec Chart.js.
+
+5. GALERIES ET STATUTS
+
+IGallery conserve la couverture dans ImageUrl et les autres chemins dans
+ExtraPhotos (JSON). HotelPictures.Update traite les fichiers de la galerie
+du tenant connecté. Les vues utilisent photos.js et gallery.js.
+StayStatus.Display calcule les badges du jour. BookingWorker actualise les
+absences. Voyage.Details vérifie le propriétaire de la réservation.
+
+6. REPÈRES DANS LE CODE
+
+Program.cs
+53  OnTokenValidated = async context =>
+120  app.UseAuthentication();
+122  app.MapControllerRoute(name: "default", pattern: "{controller=Hotels}/{action=Index}/{id?}");
+131  public sealed class HttpTenantContext(IHttpContextAccessor accessor) : ITenantContext
+
+Services/JwtService.cs
+8  public class JwtService(IConfiguration configuration)
+10  public void Write(HttpResponse response, int id, string name, string role, int tenant)
+
+Services/HotelPictures.cs
+7  public sealed class HotelPictures(IWebHostEnvironment environment, ITenantContext tenant)
+9  public async Task Update(IGallery item, IFormCollection form, HotelContext db)
+50  private void Remove(string url)
+61  private async Task<string> Save(IFormFile file)
+
+Data/HotelContext.cs
+11  public sealed class HotelContext(DbContextOptions<HotelContext> options, ITenantContext tenant)
+30  protected override void OnModelCreating(ModelBuilder b)
+134  private void SetTenantFilter<TEntity>(ModelBuilder b)
+137  b.Entity<TEntity>().HasQueryFilter(x => x.TenantId == tenant.TenantId);
+145  public override int SaveChanges()
+151  public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+157  private void AssignTenant()
+
+Models/Entities.cs
+10  public sealed class Tenant : IGallery
+31  public sealed class Role
+39  public sealed class EmployeeRole
+47  public sealed class User : ITenantEntity
+65  public sealed class RoomType : ITenantEntity, IGallery
+84  public sealed class Room : ITenantEntity
+99  public sealed class Guest : ITenantEntity
+120  public sealed class Reservation : ITenantEntity
+148  public string DisplayStatus => StayStatus.Display(this, DateTime.Today);
+155  public sealed class ReservationRoom : ITenantEntity
+166  public sealed class Invoice : ITenantEntity
+180  public sealed class Payment : ITenantEntity
+196  public sealed class HotelService : ITenantEntity
+210  public sealed class ServiceOrder : ITenantEntity
+226  public sealed class Employee : ITenantEntity
+251  public sealed class Customer
+263  public sealed class RegisterInput
+291  public sealed class LoginInput
+300  public sealed class ReservationInput
+
+Models/StayStatus.cs
+25  public static string Display(Reservation stay, DateTime today) =>
+34  public static string Color(string status) =>
+48  public class StayFilter
+
+BookingPayments.cs
+10  public class BookingPayments(
+34  public async Task<string?> Start(int customer, int roomId, Search s, long cents)
+160  private static void Release(Invoice bill)
+166  public async Task Sync(string sessionId)
+198  public async Task<bool> Cancel(int id, int? customer, int? hotel)
+227  public async Task Reconcile()
+285  public class BookingWorker(IServiceScopeFactory scopes, ILogger<BookingWorker> log)
+288  protected override async Task ExecuteAsync(CancellationToken token)
+321  public class StripeController(BookingPayments payments, IConfiguration config) : Controller
+324  public async Task<IActionResult> Webhook()
+
+Controllers/ChambresController.cs
+10  public sealed class ChambresController(HotelContext db, HotelPictures pictures) : Controller
+12  public async Task<IActionResult> Index() =>
+15  public async Task<IActionResult> Types() =>
+19  public async Task<IActionResult> TypeCreate(int id = 0)
+26  public async Task<IActionResult> TypeCreate(
+62  private async Task<IActionResult> RoomForm(Room room)
+69  public Task<IActionResult> Create() => RoomForm(new Room());
+72  public async Task<IActionResult> Create([Bind("RoomNumber,Floor,RoomTypeId,Status")] Room room)
+81  private async Task<bool> ValidRoom(Room room)
+93  public async Task<IActionResult> Edit(int id)
+100  public async Task<IActionResult> Edit(int id, Room input)
+117  public async Task<IActionResult> Disponibilite(int id, string status)
+
+Controllers/ClientsController.cs
+10  public sealed class ClientsController(HotelContext db) : Controller
+12  public async Task<IActionResult> Index(string? q)
+30  public IActionResult Create() => View(new Guest());
+33  public async Task<IActionResult> Create(Guest x)
+43  public async Task<IActionResult> Edit(int id)
+50  public async Task<IActionResult> Edit(int id, Guest input)
+
+Controllers/CompteController.cs
+10  public sealed class CompteController(HotelContext db, IPasswordHasher<User> hasher, JwtService jwt)
+14  public IActionResult Inscription() =>
+18  public async Task<IActionResult> Inscription(RegisterInput input)
+63  public IActionResult Connexion(string? returnUrl = null)
+70  public async Task<IActionResult> Connexion(LoginInput input, string? returnUrl = null)
+94  public async Task<IActionResult> Deconnexion()
+102  public IActionResult AccesRefuse() => View();
+
+Controllers/ComptesController.cs
+11  public sealed class ComptesController(
+16  public async Task<IActionResult> Index() =>
+19  public IActionResult Create() => View(new User());
+22  public async Task<IActionResult> Create(
+74  public async Task<IActionResult> Toggle(int id)
+
+Controllers/EmployesController.cs
+10  public sealed class EmployesController(HotelContext db) : Controller
+12  public async Task<IActionResult> Index() =>
+17  public async Task<IActionResult> Create()
+24  public async Task<IActionResult> Create(
+40  public async Task<IActionResult> Edit(int id)
+50  public async Task<IActionResult> Edit(int id, Employee input)
+
+Controllers/FacturesController.cs
+10  public sealed class FacturesController(HotelContext db) : Controller
+12  public async Task<IActionResult> Index() =>
+22  public async Task<IActionResult> Details(int id)
+42  public async Task<IActionResult> Paiement(int id, decimal amount, string method)
+83  public sealed class ServicesSejourController(HotelContext db) : Controller
+86  public async Task<IActionResult> Ajouter(int reservationId, int serviceId, int quantity)
+
+Controllers/HomeController.cs
+10  public sealed class HomeController(HotelContext db) : Controller
+12  public async Task<IActionResult> Index()
+92  private async Task LoadFinance(Dashboard dashboard, DateTime today)
+
+Controllers/HotelController.cs
+10  public class HotelController(HotelContext db, ITenantContext tenant, HotelPictures pictures)
+13  public async Task<IActionResult> Index() =>
+17  public async Task<IActionResult> Index([Bind("Name,Address,Phone,Email,IsPublic")] Tenant input)
+
+Controllers/HotelsController.cs
+9  public class Search
+12  public DateTime Depart { get; set; } = DateTime.Today.AddDays(1);
+17  public int Nights => (Depart.Date - Arrivee.Date).Days;
+21  public IQueryable<Room> Available(HotelContext db)
+53  public sealed class HotelsController(HotelContext db) : Controller
+55  public Task<IActionResult> Index(Search search) => Catalogue(search, null);
+57  public Task<IActionResult> Details(int id, Search search) => Catalogue(search, id);
+59  private async Task<IActionResult> Catalogue(Search search, int? id)
+
+Controllers/ReservationsController.cs
+11  public sealed class ReservationsController(HotelContext db) : Controller
+13  public async Task<IActionResult> Index(StayFilter filter)
+53  public async Task<IActionResult> Disponibilites(DateTime? arrivee, DateTime? depart)
+82  public async Task<IActionResult> Create(DateTime? arrivee, DateTime? depart)
+95  public async Task<IActionResult> Create(ReservationInput input)
+162  public async Task<IActionResult> Details(int id)
+189  public async Task<IActionResult> CheckIn(int id)
+213  public async Task<IActionResult> CheckOut(int id)
+262  public async Task<IActionResult> Annuler(int id)
+282  private async Task LoadCreateOptions(DateTime? start, DateTime? end)
+
+Controllers/ServicesController.cs
+10  public sealed class ServicesController(HotelContext db) : Controller
+12  public async Task<IActionResult> Index() =>
+15  public IActionResult Create() => View(new HotelService());
+18  public async Task<IActionResult> Create(HotelService x)
+27  public async Task<IActionResult> Edit(int id)
+34  public async Task<IActionResult> Edit(int id, HotelService input)
+
+Controllers/VoyageController.cs
+12  public class ProfileInput
+24  public class Signup : ProfileInput
+37  public class VoyageController(
+44  private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+46  private IActionResult Login(Customer c, string? returnUrl)
+55  public IActionResult Connexion(string? returnUrl)
+62  public async Task<IActionResult> Connexion(LoginInput input, string? returnUrl)
+82  public IActionResult Inscription(string? returnUrl)
+89  public async Task<IActionResult> Inscription(Signup input, string? returnUrl)
+113  public async Task<IActionResult> Index()
+134  public async Task<IActionResult> Details(int id)
+155  public async Task<IActionResult> Profil(ProfileInput input)
+172  public async Task<IActionResult> Reserver(int id, Search search)
+187  public async Task<IActionResult> Payer(
+237  public async Task<IActionResult> Annuler(int id)

@@ -1,0 +1,16 @@
+@model LoginInput
+@{ViewData["Title"]="Connexion";}
+<section class="box">
+    <h1>Connexion client</h1>
+    <form asp-action="Connexion" method="post">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl">
+        <div asp-validation-summary="All" class="text-danger">
+        </div>
+        <label>E-mail<input asp-for="Username" type="email" required>
+        </label>
+        <label>Mot de passe<input asp-for="Password" type="password"  required>
+        </label>
+        <button>Se connecter</button>
+    </form>
+    <a asp-action="Inscription" asp-route-returnUrl="@ViewBag.ReturnUrl">Créer un compte client</a>
+</section>

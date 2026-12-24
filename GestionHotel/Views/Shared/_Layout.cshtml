@@ -1,0 +1,87 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    string? Current(string area, string? page = null) =>
+        string.Equals(controller, area, StringComparison.OrdinalIgnoreCase)
+        && (page is null || string.Equals(action, page, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>@ViewData["Title"] · Horizon Hôtel</title>
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/password.css" asp-append-version="true">
+    </head>
+    <body>
+        @if ((User.IsInRole("Admin") || User.IsInRole("Personnel")))
+        {
+            <aside class="sidebar">
+                <a class="brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">H</span>
+                    <span>horizon<small>GESTION HÔTELIÈRE</small>
+                </span></a>
+                <div class="side-label">ESPACE DE TRAVAIL</div>
+                <a class="side-link" asp-controller="Home" asp-action="Index" aria-current="@Current("Home")">
+                <span>▦</span> Vue d’ensemble</a>
+                <a class="side-link" asp-controller="Reservations" asp-action="Index"
+                   aria-current="@(Current("Reservations") is not null && Current("Reservations", "Disponibilites") is null ? "page" : null)">
+                <span>▣</span> Réservations</a>
+                <a class="side-link" asp-controller="Reservations" asp-action="Disponibilites" aria-current="@Current("Reservations", "Disponibilites")">
+                <span>▤</span> Disponibilités</a>
+                <a class="side-link" asp-controller="Clients" asp-action="Index" aria-current="@Current("Clients")">
+                <span>◉</span> Clients</a>
+                <a class="side-link" asp-controller="Chambres" asp-action="Index" aria-current="@Current("Chambres")">
+                <span>▧</span> Chambres</a>
+                @if(User.IsInRole("Admin")){
+                    <a class="side-link" asp-controller="Services" asp-action="Index" aria-current="@Current("Services")">
+                    <span>✳</span> Services</a>
+                    <a class="side-link" asp-controller="Hotel" asp-action="Index" aria-current="@Current("Hotel")">Mon hôtel</a>
+                }
+                <a class="side-link" asp-controller="Factures" asp-action="Index" aria-current="@Current("Factures")">
+                <span>▤</span> Facturation</a>
+                @if (User.IsInRole("Admin")) {
+                    <div class="side-label mt-4">ADMINISTRATION</div>
+                    <a class="side-link" asp-controller="Employes" asp-action="Index" aria-current="@Current("Employes")">
+                    <span>♙</span> Personnel</a>
+                    <a class="side-link" asp-controller="Comptes" asp-action="Index" aria-current="@Current("Comptes")">
+                    <span>⚙</span> Comptes utilisateurs</a>
+                }
+                <div class="side-bottom">
+                    <div class="user-badge">@User.Identity!.Name?.Substring(0,1).ToUpperInvariant()</div>
+                    <div class="user-meta"><strong>@User.Identity.Name</strong>
+                        <small>@(User.IsInRole("Admin") ? "Administrateur" : "Personnel")</small>
+                    </div>
+                    <form asp-controller="Compte" asp-action="Deconnexion" method="post">
+                        <button class="logout" title="Déconnexion" aria-label="Déconnexion">↗</button>
+                    </form>
+                </div>
+            </aside>
+        }
+        <main class="main-shell @((User.IsInRole("Admin") || User.IsInRole("Personnel")) ? "with-sidebar" : "auth-shell")">
+            @if ((User.IsInRole("Admin") || User.IsInRole("Personnel"))) { <header class="topbar">
+                <div>
+                    <span class="eyebrow">ESPACE HÔTEL</span>
+                    <h1>@ViewData["Title"]</h1>
+                </div>
+                <div class="topbar-date">@DateTime.Today.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</div>
+            </header>
+        }
+        <div class="page-content">
+            @if (TempData["Success"] is string success) {
+                <div class="alert alert-success">@success</div>
+            }
+            @if (TempData["Error"] is string error) {
+                <div class="alert alert-danger">@error</div>
+            }
+            @RenderBody()
+        </div>
+    </main>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js">
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/password.js" asp-append-version="true">
+    </script>
+</body>
+</html>

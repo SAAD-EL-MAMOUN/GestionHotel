@@ -1,0 +1,32 @@
+@model IReadOnlyList<Room>
+@{ViewData["Title"]="Disponibilités";}
+<div class="panel filter-panel">
+    <form asp-action="Disponibilites" method="get" class="availability-filter">
+        <div>
+            <label>Arrivée</label>
+            <input type="date" name="arrivee" class="form-control" value="@(((DateTime)ViewBag.Arrivee).ToString("yyyy-MM-dd"))"/>
+        </div>
+        <div>
+            <label>Départ</label>
+            <input type="date" name="depart" class="form-control" value="@(((DateTime)ViewBag.Depart).ToString("yyyy-MM-dd"))"/>
+        </div>
+        <button class="btn btn-primary">Rechercher</button>
+    </form>
+</div>
+<div class="page-actions"><p>@Model.Count chambre(s) disponible(s) sur les dates choisies.</p>
+    <a class="btn btn-primary" asp-action="Create" asp-route-arrivee="@(((DateTime)ViewBag.Arrivee).ToString("yyyy-MM-dd"))" asp-route-depart="@(((DateTime)ViewBag.Depart).ToString("yyyy-MM-dd"))">Réserver des chambres</a>
+</div>
+<div class="room-grid">
+    @foreach(var r in Model){<article class="room-card">
+        <div class="room-icon">▧</div>
+        <span class="status">Disponible</span>
+        <h3>Chambre @r.RoomNumber</h3><p>@r.RoomType?.Name · Étage @r.Floor</p>
+        <div class="room-bottom"><strong>@r.RoomType?.BasePrice.ToString("N2") <small>MAD / nuit</small></strong>
+            <span>Jusqu’à @r.RoomType?.Capacity personnes</span>
+        </div>
+    </article>
+}
+@if(Model.Count==0){
+    <div class="panel empty">Aucune chambre disponible pour cette période.</div>
+}
+</div>

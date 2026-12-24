@@ -1,0 +1,166 @@
+@startuml
+hide circle
+skinparam linetype ortho
+entity Customers {
+  * Id : int <<PK>>
+  * Email : nvarchar
+  * PasswordHash : nvarchar
+  * FirstName : nvarchar
+  * LastName : nvarchar
+    Phone : nvarchar
+}
+entity EmployeeRoles {
+  * Id : int <<PK>>
+  * Name : nvarchar
+}
+entity Employees {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * EmployeeRoleId : int <<FK>>
+  * FirstName : nvarchar
+  * LastName : nvarchar
+    Email : nvarchar
+    Phone : nvarchar
+  * HireDate : datetime2
+  * Salary : decimal
+  * IsActive : bit
+}
+entity Guests {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * FirstName : nvarchar
+  * LastName : nvarchar
+    Email : nvarchar
+    Phone : nvarchar
+    IdentityNumber : nvarchar
+}
+entity Invoices {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * ReservationId : int <<FK>>
+  * InvoiceDate : datetime2
+  * TotalAmount : decimal
+  * Status : nvarchar
+}
+entity Payments {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * InvoiceId : int <<FK>>
+  * PaymentDate : datetime2
+  * Amount : decimal
+  * Method : nvarchar
+  * Status : nvarchar
+}
+entity ReservationRooms {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * ReservationId : int <<FK>>
+  * RoomId : int <<FK>>
+  * PricePerNight : decimal
+}
+entity Reservations {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * GuestId : int <<FK>>
+    UserId : int <<FK>>
+  * ReservationDate : datetime2
+  * CheckInDate : datetime2
+  * CheckOutDate : datetime2
+    ActualCheckIn : datetime2
+    ActualCheckOut : datetime2
+  * Status : nvarchar
+  * TotalAmount : decimal
+    CustomerId : int <<FK>>
+  * Deposit : decimal
+    HoldUntil : datetime2
+    IntentId : nvarchar
+    PartySize : int
+    RefundId : nvarchar
+    RefundStatus : nvarchar
+    SessionId : nvarchar
+}
+entity Roles {
+  * Id : int <<PK>>
+  * Name : nvarchar
+}
+entity Rooms {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * RoomTypeId : int <<FK>>
+  * RoomNumber : nvarchar
+  * Floor : int
+  * Status : nvarchar
+}
+entity RoomTypes {
+    Amenities : nvarchar
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * Name : nvarchar
+    Description : nvarchar
+  * BasePrice : decimal
+  * Capacity : int
+    ImageUrl : nvarchar
+    ExtraPhotos : nvarchar
+}
+entity ServiceOrders {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * ReservationId : int <<FK>>
+  * ServiceId : int <<FK>>
+  * OrderDate : datetime2
+  * Quantity : int
+  * TotalPrice : decimal
+  * Status : nvarchar
+}
+entity Services {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * Name : nvarchar
+    Description : nvarchar
+  * Price : decimal
+  * IsAvailable : bit
+}
+entity Tenants {
+  * Id : int <<PK>>
+  * Name : nvarchar
+    Address : nvarchar
+    Phone : nvarchar
+    Email : nvarchar
+  * CreatedAt : datetime2
+  * IsPublic : bit
+    ImageUrl : nvarchar
+    ExtraPhotos : nvarchar
+}
+entity Users {
+  * Id : int <<PK>>
+  * TenantId : int <<FK>>
+  * RoleId : int <<FK>>
+  * Username : nvarchar
+  * Email : nvarchar
+  * PasswordHash : nvarchar
+  * IsActive : bit
+}
+Customers |o--o{ Reservations : CustomerId
+EmployeeRoles ||--o{ Employees : EmployeeRoleId
+Roles ||--o{ Users : RoleId
+Tenants ||--o{ ReservationRooms : TenantId
+Tenants ||--o{ ServiceOrders : TenantId
+Tenants ||--o{ Payments : TenantId
+Tenants ||--o{ Employees : TenantId
+Tenants ||--o{ Guests : TenantId
+Tenants ||--o{ RoomTypes : TenantId
+Tenants ||--o{ Services : TenantId
+Tenants ||--o{ Users : TenantId
+Tenants ||--o{ Rooms : TenantId
+Tenants ||--o{ Reservations : TenantId
+Tenants ||--o{ Invoices : TenantId
+Guests ||--o{ Reservations : GuestId
+RoomTypes ||--o{ Rooms : RoomTypeId
+Services ||--o{ ServiceOrders : ServiceId
+Users |o--o{ Reservations : UserId
+Rooms ||--o{ ReservationRooms : RoomId
+Reservations ||--o{ ReservationRooms : ReservationId
+Reservations ||--o{ ServiceOrders : ReservationId
+Reservations ||--o| Invoices : ReservationId
+Invoices ||--o{ Payments : InvoiceId
+@enduml

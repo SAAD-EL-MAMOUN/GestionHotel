@@ -1,0 +1,22 @@
+@model GestionHotel.Controllers.Signup
+@{ViewData["Title"]="Inscription";}
+<section class="box">
+    <h1>Créer mon compte</h1>
+    <form asp-action="Inscription" method="post">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl">
+        <div asp-validation-summary="All" class="text-danger">
+        </div>
+        <label>Prénom<input asp-for="FirstName" required>
+        </label>
+        <label>Nom<input asp-for="LastName" required>
+        </label>
+        <label>E-mail<input asp-for="Email" type="email" required>
+        </label>
+        <label>Mot de passe<input asp-for="Password" type="password" minlength="10" placeholder="10 caractères minimum" required>
+        </label>
+        <label>Confirmer le mot de passe<input asp-for="ConfirmPassword" type="password" required>
+        </label>
+        <button>Créer mon compte</button>
+    </form>
+    <a asp-action="Connexion" asp-route-returnUrl="@ViewBag.ReturnUrl">Déjà inscrit ? Se connecter</a>
+</section>

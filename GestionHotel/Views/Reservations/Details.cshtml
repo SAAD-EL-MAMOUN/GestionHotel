@@ -1,0 +1,126 @@
+@model Reservation
+@{ViewData["Title"]=$"Séjour {Model.Reference}"; var invoice=(Invoice?)ViewBag.Invoice; var serviceOrders=(IEnumerable<ServiceOrder>)ViewBag.Services;}
+<div class="page-actions">
+    <p>Créée le @Model.ReservationDate.ToLocalTime().ToString("dd MMMM yyyy à HH:mm") · par @(Model.User?.Username ?? "Client en ligne") · @Model.RefundStatus</p>
+    <partial name="_StayStatus" model="Model"/>
+</div>
+<div class="detail-grid">
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h3>Informations du séjour</h3><p>@Model.Guest?.FirstName @Model.Guest?.LastName · @Model.Guest?.Email · @Model.Guest?.Phone</p>
+            </div>
+        </div>
+        <div class="detail-pair">
+            <span>Arrivée prévue</span><strong>@Model.CheckInDate.ToString("dd MMM yyyy")</strong>
+            <span>Départ prévu</span><strong>@Model.CheckOutDate.ToString("dd MMM yyyy")</strong>
+            <span>Arrivée effective</span><strong>@(Model.ActualCheckIn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")??"—")</strong>
+            <span>Départ effectif</span><strong>@(Model.ActualCheckOut?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")??"—")</strong>
+        </div>
+        <h3 class="subheading">Chambres réservées</h3>
+        <div class="table-responsive">
+            <table class="table hotel-table">
+                <thead>
+                    <tr>
+                        <th>CHAMBRE</th>
+                        <th>TYPE</th>
+                        <th>PRIX/NUIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var rr in Model.Rooms){
+                        <tr>
+                            <td>@rr.Room?.RoomNumber</td>
+                            <td>@rr.Room?.RoomType?.Name</td>
+                            <td>@rr.PricePerNight.ToString("N2") MAD</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="total-row">
+            <span>@(Model.Status == StayStatus.Finished ? "Total du séjour" : "Hébergement estimé")</span><strong>@Model.TotalAmount.ToString("N2") MAD</strong>
+        </div>
+    </section>
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h3>Services consommés</h3>
+                <p>Les services sont ajoutés à la facture au départ.</p>
+            </div>
+        </div>
+        @if(Model.Status=="En cours"){
+            <form asp-controller="ServicesSejour" asp-action="Ajouter" method="post" class="service-order-form">
+                <input type="hidden" name="reservationId" value="@Model.Id"/>
+                <select name="serviceId" class="form-select" required>
+                    <option value="">Choisir un service</option>
+                    @foreach(var s in (IEnumerable<HotelService>)ViewBag.AvailableServices ?? Array.Empty<HotelService>()){
+                        <option value="@s.Id">@s.Name · @s.Price.ToString("N2") MAD</option>
+                    }
+                </select>
+                <input type="number" name="quantity" value="1" min="1" max="99" class="form-control"/>
+                <button class="btn btn-primary">Ajouter</button>
+            </form>
+        }
+    </section>
+</div>
+<section class="panel mt-4">
+    <div class="panel-head">
+        <div>
+            <h3>Prestations</h3>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>SERVICE</th>
+                    <th>DATE</th>
+                    <th>QUANTITÉ</th>
+                    <th>MONTANT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var so in serviceOrders){
+                    <tr>
+                        <td>@so.Service?.Name</td>
+                        <td>@so.OrderDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@so.Quantity</td>
+                        <td>@so.TotalPrice.ToString("N2") MAD</td>
+                    </tr>
+                }
+                @if(!serviceOrders.Any()){
+                    <tr>
+                        <td colspan="4" class="empty">Aucune prestation ajoutée.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+<div class="action-bar">
+    <a asp-action="Index" class="btn btn-light">← Retour</a>
+    @if(Model.Status==StayStatus.Confirmed && Model.CheckInDate>=DateTime.Today){
+        if(Model.CheckInDate==DateTime.Today && Model.Rooms.All(rr=>rr.Room?.Status=="Disponible")){
+        <form asp-action="CheckIn" method="post">
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <button class="btn btn-primary">Enregistrer l’arrivée</button>
+        </form>
+        }
+        if(Model.CustomerId==null || Model.CheckInDate>DateTime.Today){
+        <form asp-action="Annuler" method="post" onsubmit="return confirm('Annuler cette réservation ?')">
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <button class="btn btn-outline-danger">Annuler la réservation</button>
+        </form>
+    }
+    }
+    @if(Model.Status=="En cours"){
+        <form asp-action="CheckOut" method="post">
+            <input type="hidden" name="id" value="@Model.Id"/>
+            <button class="btn btn-primary">Enregistrer le départ et facturer</button>
+        </form>
+    }
+    @if(invoice is not null){
+        <a class="btn btn-primary" asp-controller="Factures" asp-action="Details" asp-route-id="@invoice.Id">Ouvrir la facture</a>
+    }
+</div>

@@ -1,0 +1,63 @@
+@model StayFilter
+@{ViewData["Title"]="Réservations";}
+<div class="page-actions">
+    <p>@Model.Results.Count séjour(s) pour les critères sélectionnés</p>
+    <a class="btn btn-primary" asp-action="Create">＋ Nouvelle réservation</a>
+</div>
+<form method="get" class="panel d-flex flex-wrap gap-3 align-items-end mb-3" aria-label="Filtrer les réservations">
+    <label>Statut<select asp-for="Statut" class="form-select">
+            <option value="">Tous</option>
+            @foreach(var status in StayStatus.All){
+                <option>@status</option>
+            }
+        </select>
+    </label>
+    <label>Arrivée à partir du<input asp-for="Arrivee" type="date" class="form-control">
+    </label>
+    <label>Départ au plus tard le<input asp-for="Depart" type="date" class="form-control">
+    </label>
+    <button class="btn btn-primary">Filtrer</button>
+    <a asp-action="Index" class="btn btn-light">Réinitialiser</a>
+    <div asp-validation-summary="All" class="text-danger">
+    </div>
+</form>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>CLIENT</th>
+                    <th>SÉJOUR</th>
+                    <th>CHAMBRES</th>
+                    <th>TOTAL ESTIMÉ</th>
+                    <th>STATUT</th>
+                    <th>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var r in Model.Results){
+                    <tr>
+                        <td><strong>@r.Reference · @r.Guest?.FirstName @r.Guest?.LastName</strong>
+                            <small>@r.Guest?.Phone</small>
+                        </td>
+                        <td>@r.CheckInDate.ToString("dd/MM/yyyy") → @r.CheckOutDate.ToString("dd/MM/yyyy")</td>
+                        <td>@string.Join(", ",r.Rooms.Select(x=>x.Room?.RoomNumber))</td>
+                        <td>@r.TotalAmount.ToString("N2") MAD</td>
+                        <td>
+                            <partial name="_StayStatus" model="r"/>
+                        </td>
+                        <td>
+                            <a class="row-link" asp-action="Details" asp-route-id="@r.Id">Détails →</a>
+                        </td>
+                    </tr>
+                }
+                @if(Model.Results.Count==0){
+                    <tr>
+                        <td colspan="6" class="empty">Aucune réservation pour le moment.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

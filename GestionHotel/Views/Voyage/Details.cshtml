@@ -1,0 +1,65 @@
+﻿@model Invoice
+@using System.Globalization
+@{
+    var stay = Model.Reservation!;
+    var hotel = (Tenant)ViewBag.Hotel;
+    var currency = CultureInfo.GetCultureInfo("fr-MA");
+    var payments = Model.Payments.Where(p => p.TenantId == stay.TenantId).OrderByDescending(p => p.PaymentDate).ToList();
+    var paid = payments.Where(p => p.Status == "Confirmé").Sum(p => p.Amount);
+    var showBalance = stay.DisplayStatus is not (StayStatus.Cancelled or StayStatus.NoShow or StayStatus.Pending);
+    ViewData["Title"] = stay.Reference;
+}
+<section class="booking">
+    <a asp-action="Index">← Mes voyages</a>
+    <div class="trips-intro">
+        <div><h1>@hotel.Name</h1><p>Réservation @stay.Reference</p></div>
+        <partial name="_StayStatus" model="stay" />
+    </div>
+    <div class="booking-layout">
+        <article class="booking-card">
+            <img class="booking-photo" src="@(hotel.ImageUrl ?? "/images/h0.jpg")" alt="Photo illustrative de @hotel.Name" />
+            <h2>Votre séjour</h2>
+            <p>@hotel.Address</p>
+            <p>Du @stay.CheckInDate.ToString("dd/MM/yyyy") au @stay.CheckOutDate.ToString("dd/MM/yyyy") · @stay.PartySize pers.</p>
+            @foreach (var line in stay.Rooms.Where(line => line.TenantId == stay.TenantId && line.Room?.TenantId == stay.TenantId))
+            {
+                <p><strong>@line.Room?.RoomType?.Name</strong> · @line.PricePerNight.ToString("N2", currency) MAD / nuit</p>
+            }
+        </article>
+        <article class="booking-card">
+            <h2>Paiements</h2>
+            <dl class="booking-money">
+                <dt>Total du séjour</dt><dd>@stay.TotalAmount.ToString("N2", currency) MAD</dd>
+                <dt>Montant payé</dt><dd>@paid.ToString("N2", currency) MAD</dd>
+                @if (showBalance)
+                {
+                    <dt>Solde restant</dt><dd>@Math.Max(0m, Model.TotalAmount - paid).ToString("N2", currency) MAD</dd>
+                }
+            </dl>
+            @if (stay.Status == StayStatus.Pending)
+            {
+                <p>En attente de confirmation jusqu’à @stay.HoldUntil?.ToLocalTime().ToString("HH:mm"). Actualisez après le paiement.</p>
+            }
+            @if (payments.Count > 0)
+            {
+                <ul class="list-unstyled">
+                    @foreach (var payment in payments)
+                    {
+                        <li class="border-top py-2">
+                            <strong>@payment.Amount.ToString("N2", currency) MAD</strong>
+                            <small class="d-block">@payment.PaymentDate.ToLocalTime().ToString("dd/MM/yyyy") · @payment.Method · @payment.Status</small>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (stay.RefundStatus is not null) { <p>Remboursement · @stay.RefundStatus</p> }
+            @if (stay.Status == StayStatus.Confirmed && stay.CheckInDate > DateTime.Today)
+            {
+                <form asp-action="Annuler" method="post" onsubmit="return confirm('Annuler ce séjour et demander le remboursement ?')">
+                    <input type="hidden" name="id" value="@stay.Id" />
+                    <button type="submit" class="button-secondary">Annuler et rembourser</button>
+                </form>
+            }
+        </article>
+    </div>
+</section>

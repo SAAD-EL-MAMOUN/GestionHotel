@@ -1,0 +1,48 @@
+@model IReadOnlyList<RoomType>
+@{
+    ViewData["Title"] = "Types de chambre";
+    var isAdmin = User.IsInRole("Admin");
+}
+<div class="page-actions">
+    <p>Catégories, capacité et tarifs de base.</p>
+    @if (isAdmin) {
+        <a class="btn btn-primary" asp-action="TypeCreate">＋ Nouveau type</a>
+    }
+</div>
+<section class="panel">
+    <div class="table-responsive">
+        <table class="table hotel-table">
+            <thead>
+                <tr>
+                    <th>NOM</th>
+                    <th>DESCRIPTION</th>
+                    <th>CAPACITÉ</th>
+                    <th>TARIF DE BASE</th>
+                    @if (isAdmin) {
+                        <th class="text-end">ACTIONS</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var x in Model){
+                    <tr>
+                        <td><strong>@x.Name</strong></td>
+                        <td>@x.Description</td>
+                        <td>@x.Capacity</td>
+                        <td>@x.BasePrice.ToString("N2") MAD</td>
+                        @if (isAdmin) {
+                            <td class="text-end">
+                                <a class="btn btn-light btn-sm text-nowrap" asp-action="TypeCreate" asp-route-id="@x.Id">Modifier les photos et les tarifs</a>
+                            </td>
+                        }
+                    </tr>
+                }
+                @if(Model.Count==0){
+                    <tr>
+                        <td colspan="@(isAdmin ? 5 : 4)" class="empty">Aucun type de chambre.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

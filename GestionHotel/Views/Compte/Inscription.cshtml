@@ -1,0 +1,38 @@
+@model RegisterInput
+@{ ViewData["Title"]="Créer votre espace hôtel"; }
+<div class="auth-card">
+    <a class="brand justify-content-center mb-4" asp-controller="Home" asp-action="Index">
+        <span class="brand-mark">H</span>
+        <span>horizon<small>GESTION HÔTELIÈRE</small>
+    </span></a>
+    <div class="eyebrow text-center">COMMENCEZ ICI</div>
+    <h2>Créer votre espace</h2>
+    <p class="muted text-center">Enregistrez votre hôtel et votre premier compte administrateur.</p>
+    <form asp-action="Inscription" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger">
+        </div>
+        <label asp-for="HotelName">Nom de l’hôtel</label>
+        <input asp-for="HotelName" class="form-control"/>
+        <span asp-validation-for="HotelName" class="text-danger">
+        </span>
+        <label asp-for="Address">Adresse</label>
+        <input asp-for="Address" class="form-control"/>
+        <label asp-for="Phone">Téléphone</label>
+        <input asp-for="Phone" class="form-control"/>
+        <label asp-for="Email">E-mail</label>
+        <input asp-for="Email" class="form-control"/>
+        <label asp-for="Username">Nom d’utilisateur</label>
+        <input asp-for="Username" class="form-control"/>
+        <label asp-for="Password">Mot de passe (10 caractères minimum)</label>
+        <input asp-for="Password" class="form-control"/>
+        <span asp-validation-for="Password" class="text-danger">
+        </span>
+        <label asp-for="ConfirmPassword">Confirmer le mot de passe</label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password"/>
+        <span asp-validation-for="ConfirmPassword" class="text-danger">
+        </span>
+        <button class="btn btn-primary w-100 mt-4">Créer l’espace hôtel</button>
+    </form>
+    <div class="auth-switch">Vous avez déjà un compte ? <a asp-action="Connexion">Se connecter</a>
+    </div>
+</div>
